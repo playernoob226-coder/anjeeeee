@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Table Order & Admin Console</title>
+  <style>
+    :root {
+      --bg: #f7f5f2;
+      --card: #ffffff;
+      --text: #1e1e1e;
+      --muted: #666666;
+      --accent: #1f6f50;
+      --accent-dark: #15523a;
+      --danger: #b42318;
+      --border: #e5e2dc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover { background: var(--accent-dark); }
+
+    button.danger {
+      background: #fff5f5;
+      color: var(--danger);
+      border-color: #f3c6c2;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 16px 60px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    h2 { margin: 0 0 14px; font-size: 1.1rem; }
+
+    .menu-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .menu-item:last-child { border-bottom: none; }
+
+    .item-name { font-weight: 600; }
+    .item-desc { font-size: 0.85rem; color: var(--muted); }
+    .item-price { font-weight: 700; margin-top: 4px; }
+
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-box button {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      font-size: 1.1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin: 12px 0 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .cart-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+
+    .msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .msg.ok {
+      display: block;
+      background: #ecfdf3;
+      color: #067647;
+      border: 1px solid #abefc6;
+    }
+
+    .msg.err {
+      display: block;
+      background: #fef3f2;
+      color: var(--danger);
+      border: 1px solid #fecdca;
+    }
+
+    .order-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fcfcfb;
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    .order-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .admin-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .filter-select {
+      width: auto;
+      min-width: 150px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Self-Order Menu</div>
+    <div class="nav-btns">
+      <button id="btnCustomerView" class="primary" onclick="showCustomerView()">Customer Menu</button>
+      <button id="btnAdminView" onclick="openAdminGate()">Admin Orders</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- CUSTOMER VIEW -->
+    <section id="customerView" class="grid">
+      <div class="panel">
+        <h2>Menu</h2>
+        <div id="menuList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Your Table Order</h2>
+        <label for="tableNumber">Table Number</label>
+        <select id="tableNumber">
+          <option value="">Select Table (1–13)...</option>
+        </select>
+
+        <div id="cartItems" style="margin-top: 14px;">
+          <p class="muted">No items added yet.</p>
+        </div>
+
+        <label for="orderNotes">Special Requests / Notes (Optional)</label>
+        <textarea id="orderNotes" rows="2" placeholder="e.g., Less spicy, no ice..."></textarea>
+
+        <div class="total-row">
+          <span>Total</span>
+          <span id="cartTotal">RM 0.00</span>
+        </div>
+
+        <button class="primary" style="width: 100%; margin-top: 14px;" onclick="submitOrder()">
+          Place Order
+        </button>
+        <div id="customerMsg" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN LOGIN VIEW -->
+    <section id="adminLoginView" class="panel hidden" style="max-width: 420px; margin: 20px auto;">
+      <h2>Admin Access</h2>
+      <p class="muted">Enter your admin PIN to view incoming customer orders.</p>
+      <label for="adminPinInput">Admin PIN</label>
+      <input type="password" id="adminPinInput" placeholder="Enter PIN (default: 1234)" />
+      <button class="primary" style="width: 100%; margin-top: 14px;" onclick="verifyAdminPin()">
+        Unlock Orders
+      </button>
+      <div id="adminLoginMsg" class="msg"></div>
+    </section>
+
+    <!-- ADMIN DASHBOARD VIEW -->
+    <section id="adminDashboardView" class="panel hidden">
+      <div class="admin-toolbar">
+        <h2 style="margin: 0;">Incoming Orders (Admin Only)</h2>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <select id="adminTableFilter" class="filter-select" onchange="renderAdminOrders()">
+            <option value="ALL">All Tables (1–13)</option>
+          </select>
+          <button onclick="renderAdminOrders()">Refresh</button>
+          <button class="danger" onclick="clearAllOrders()">Clear All Orders</button>
+          <button onclick="lockAdmin()">Lock Admin</button>
+        </div>
+      </div>
+      <div id="adminOrdersList"></div>
+    </section>
+  </div>
+
+  <script>
+    // ====== CUSTOMIZE THESE SETTINGS ======
+    const CURRENCY = "RM ";
+    const ADMIN_PIN = "1234"; // Change this to your own secret PIN
+    const STORAGE_KEY = "table_orders_v1";
+    const TOTAL_TABLES = 13;
+
+    // Replace these sample items with your actual menu
+    const MENU_ITEMS = [
+      { id: 1, name: "Signature Fried Rice", desc: "Wok-fried rice with egg, vegetables & house sauce", price: 12.50 },
+      { id: 2, name: "Crispy Chicken Chop", desc: "Served with fries, coleslaw & black pepper sauce", price: 18.00 },
+      { id: 3, name: "Garlic Butter Noodles", desc: "Savory tossed noodles with herbs & chili flakes", price: 11.00 },
+      { id: 4, name: "Iced Lemon Tea", desc: "Refreshing citrus tea served cold", price: 4.50 },
+      { id: 5, name: "Hot Teh Tarik", desc: "Traditional pulled milk tea", price: 3.80 }
+    ];
+    // =====================================
+
+    let cart = {}; // { itemId: quantity }
+    let isAdminUnlocked = false;
+
+    function populateTableSelectors() {
+      const customerSelect = document.getElementById("tableNumber");
+      const adminFilter = document.getElementById("adminTableFilter");
+
+      for (let i = 1; i <= TOTAL_TABLES; i++) {
+        const label = `Table ${i}`;
+
+        const custOpt = document.createElement("option");
+        custOpt.value = label;
+        custOpt.textContent = label;
+        customerSelect.appendChild(custOpt);
+
+        const filterOpt = document.createElement("option");
+        filterOpt.value = label;
+        filterOpt.textContent = label;
+        adminFilter.appendChild(filterOpt);
+      }
+    }
+
+    function formatPrice(num) {
+      return CURRENCY + Number(num).toFixed(2);
+    }
+
+    function renderMenu() {
+      const list = document.getElementById("menuList");
+      list.innerHTML = MENU_ITEMS.map(item => {
+        const qty = cart[item.id] || 0;
+        return `
+          <div class="menu-item">
+            <div>
+              <div class="item-name">${item.name}</div>
+              <div class="item-desc">${item.desc}</div>
+              <div class="item-price">${formatPrice(item.price)}</div>
+            </div>
+            <div class="qty-box">
+              <button onclick="changeQty(${item.id}, -1)">-</button>
+              <span>${qty}</span>
+              <button onclick="changeQty(${item.id}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function changeQty(id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) {
+        delete cart[id];
+      } else {
+        cart[id] = next;
+      }
+      renderMenu();
+      renderCart();
+    }
+
+    function renderCart() {
+      const cartEl = document.getElementById("cartItems");
+      const totalEl = document.getElementById("cartTotal");
+      const ids = Object.keys(cart);
+
+      if (ids.length === 0) {
+        cartEl.innerHTML = '<p class="muted">No items added yet.</p>';
+        totalEl.textContent = formatPrice(0);
+        return;
+      }
+
+      let total = 0;
+      cartEl.innerHTML = ids.map(id => {
+        const item = MENU_ITEMS.find(m => m.id === Number(id));
+        const qty = cart[id];
+        const lineTotal = item.price * qty;
+        total += lineTotal;
+        return `
+          <div class="cart-line">
+            <span>${qty} × ${item.name}</span>
+            <span>${formatPrice(lineTotal)}</span>
+          </div>
+        `;
+      }).join("");
+
+      totalEl.textContent = formatPrice(total);
+    }
+
+    function getOrders() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrders(orders) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+    }
+
+    function submitOrder() {
+      const table = document.getElementById("tableNumber").value;
+      const notes = document.getElementById("orderNotes").value.trim();
+      const msg = document.getElementById("customerMsg");
+      const ids = Object.keys(cart);
+
+      if (!table) {
+        msg.className = "msg err";
+        msg.textContent = "Please select your table number first (Table 1 to Table 13).";
+        return;
+      }
+
+      if (ids.length === 0) {
+        msg.className = "msg err";
+        msg.textContent = "Please add at least one item to your order.";
+        return;
+      }
+
+      const items = ids.map(id => {
+        const item = MENU_ITEMS.find(m => m.id === Number(id));
+        return { name: item.name, price: item.price, qty: cart[id] };
+      });
+
+      const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+
+      const newOrder = {
+        id: "ORD-" + Date.now().toString().slice(-6),
+        table,
+        items,
+        notes,
+        total,
+        status: "New",
+        createdAt: new Date().toLocaleTimeString()
+      };
+
+      const orders = getOrders();
+      orders.unshift(newOrder);
+      saveOrders(orders);
+
+      cart = {};
+      document.getElementById("orderNotes").value = "";
+      renderMenu();
+      renderCart();
+
+      msg.className = "msg ok";
+      msg.textContent = `Order ${newOrder.id} sent for ${table}!`;
+    }
+
+    function hideAllViews() {
+      document.getElementById("customerView").classList.add("hidden");
+      document.getElementById("adminLoginView").classList.add("hidden");
+      document.getElementById("adminDashboardView").classList.add("hidden");
+      document.getElementById("btnCustomerView").classList.remove("primary");
+      document.getElementById("btnAdminView").classList.remove("primary");
+    }
+
+    function showCustomerView() {
+      hideAllViews();
+      document.getElementById("customerView").classList.remove("hidden");
+      document.getElementById("btnCustomerView").classList.add("primary");
+    }
+
+    function openAdminGate() {
+      hideAllViews();
+      document.getElementById("btnAdminView").classList.add("primary");
+      if (isAdminUnlocked) {
+        document.getElementById("adminDashboardView").classList.remove("hidden");
+        renderAdminOrders();
+      } else {
+        document.getElementById("adminLoginView").classList.remove("hidden");
+        document.getElementById("adminPinInput").value = "";
+        document.getElementById("adminLoginMsg").className = "msg";
+      }
+    }
+
+    function verifyAdminPin() {
+      const pin = document.getElementById("adminPinInput").value;
+      const msg = document.getElementById("adminLoginMsg");
+      if (pin === ADMIN_PIN) {
+        isAdminUnlocked = true;
+        openAdminGate();
+      } else {
+        msg.className = "msg err";
+        msg.textContent = "Incorrect PIN.";
+      }
+    }
+
+    function lockAdmin() {
+      isAdminUnlocked = false;
+      showCustomerView();
+    }
+
+    function updateOrderStatus(orderId, status) {
+      const orders = getOrders().map(o => o.id === orderId ? { ...o, status } : o);
+      saveOrders(orders);
+      renderAdminOrders();
+    }
+
+    function clearAllOrders() {
+      if (confirm("Delete all recorded orders?")) {
+        saveOrders([]);
+        renderAdminOrders();
+      }
+    }
+
+    function renderAdminOrders() {
+      const container = document.getElementById("adminOrdersList");
+      const selectedTable = document.getElementById("adminTableFilter").value;
+      const allOrders = getOrders();
+      const orders = selectedTable === "ALL"
+        ? allOrders
+        : allOrders.filter(o => o.table === selectedTable);
+
+      if (orders.length === 0) {
+        container.innerHTML = selectedTable === "ALL"
+          ? '<p class="muted">No orders yet.</p>'
+          : `<p class="muted">No orders for ${selectedTable}.</p>`;
+        return;
+      }
+
+      container.innerHTML = orders.map(o => `
+        <div class="order-card">
+          <div class="order-top">
+            <span>${o.table} • ${o.id}</span>
+            <span>Status: ${o.status} • ${formatPrice(o.total)}</span>
+          </div>
+          <div class="muted">Placed at ${o.createdAt}</div>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${o.items.map(i => `<li>${i.qty} × ${i.name} (${formatPrice(i.price * i.qty)})</li>`).join("")}
+          </ul>
+          ${o.notes ? `<div class="muted"><strong>Note:</strong> ${o.notes}</div>` : ""}
+          <div class="order-actions">
+            <button onclick="updateOrderStatus('${o.id}', 'Preparing')">Preparing</button>
+            <button onclick="updateOrderStatus('${o.id}', 'Served')">Served</button>
+            <button onclick="updateOrderStatus('${o.id}', 'Completed')">Completed</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    populateTableSelectors();
+    renderMenu();
+    renderCart();
+  </script>
+</body>
+</html>
